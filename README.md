@@ -66,7 +66,7 @@ Copy the `plugins/WhisparrBridge` folder into your Stash `plugins` folder
 | **Whisparr connection** | Edit opens a window with host (as seen from the Stash server), port (empty = 6969), API key, Whisparr's stash-box (StashDB or ThePornDB), optional URL base and optional link URL for "Open in Whisparr". **Test connection** checks the details and warns if the stash-box doesn't match Whisparr's. |
 | **Show on** | Performers / Studios / Scenes switches for where the panel appears. |
 | **Preset** | On/off switch, and Edit for the preset window: Monitor scenes, Monitor movies, Monitor JAV, Monitor new items, Search on add, years to monitor (`all`, `none`, `2020+`, `2018-2022`, `-2015`, `last 5`, or a mix like `2015, 2019-2021`), unmonitor other years, and **Ask before applying**. |
-| **Watched tag** | On/off switch, Edit for the tag name, and **Sync library now** to tag the whole library. |
+| **Tags** | Edit opens the Tags window (watched tag and stash-box ID tags, below). **Sync library now** brings all of them up to date across the whole library. |
 
 Performer and studio panel headers show the watch settings at a glance, even
 when collapsed: a counter such as **3/4** (Monitor scenes, Monitor movies,
@@ -116,6 +116,26 @@ Deletes from the duplicate checker, bulk deletes from scene lists and files
 deleted outside Stash are deliberately **not** affected. For files that disappear
 some other way, Whisparr's own **Settings › Media Management › Unmonitor Deleted
 Movies** unmonitors scenes whose file goes missing.
+
+## Stash-box ID tags
+
+With **Stash-box IDs** switched on in the Tags window, every scene, performer
+and studio gets a tag for each stash-box it has a Stash ID from, so you can
+filter (or exclude) by it in an advanced filter. Defaults, all editable:
+
+| Stash-box | Tag |
+|---|---|
+| https://theporndb.net/graphql | `StashID:ThePornDB` |
+| https://stashdb.org/graphql | `StashID:StashDB` |
+| https://pmvstash.org/graphql | `StashID:PMVStash` |
+| https://javstash.org/graphql | `StashID:JAVStash` |
+| https://fansdb.cc/graphql | `StashID:FansDB` |
+
+Rows can be renamed, switched off, removed, and more stash-boxes added. The tags
+follow the IDs both ways (removed when an ID is removed), are created with Auto
+Tag off, and don't need Whisparr. They're updated as soon as the tagger or an
+edit changes an item's stash IDs, when a page is opened, and by **Sync library
+now**.
 
 ## The "Whisparr Watched" tag
 

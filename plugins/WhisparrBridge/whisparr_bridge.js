@@ -90,6 +90,11 @@
       tagEnabled: !raw.disableWatchedTag,
       onSceneDelete: ["unmonitor", "exclude"].includes(raw.onSceneDelete) ? raw.onSceneDelete : "none",
       tagName: String(raw.watchedTagName || "").trim() || "Whisparr Watched",
+      stashIdRules: raw.stashIdTagsEnabled
+        ? readStashIdTagList(raw)
+            .filter((r) => r.enabled !== false && String(r.tag || "").trim() && String(r.endpoint || "").trim())
+            .map((r) => ({ tag: String(r.tag).trim(), endpoint: String(r.endpoint).trim() }))
+        : [],
       disabled: {
         performer: !!raw.disablePerformers,
         studio: !!raw.disableStudios,
@@ -293,7 +298,9 @@
   const tagIdPromises = {};
 
   // Finds the tag by name (case-insensitive), creating it when asked to.
-  function getWatchedTagId(name, create) {
+  const WATCHED_DESCRIPTION = "Monitored in Whisparr. Managed by the Whisparr Bridge plugin.";
+
+  function getWatchedTagId(name, create, description) {
     const key = name.toLowerCase() + (create ? "+create" : "");
     if (!tagIdPromises[key]) {
       tagIdPromises[key] = (async () => {
@@ -318,7 +325,7 @@
             input: {
               name,
               ignore_auto_tag: true,
-              description: "Monitored in Whisparr. Managed by the Whisparr Bridge plugin.",
+              description: description || WATCHED_DESCRIPTION,
             },
           }
         );
@@ -349,20 +356,72 @@
 
   const tagSyncDone = {};
 
-  async function syncWatchedTag(settings, kind, entity, watched) {
-    if (!settings.tagEnabled || !entity || !entity.id) return;
-    const name = settings.tagName;
+  // Adds or removes one plugin-managed tag so the item has it exactly when `want`.
+  async function syncTag(kind, entity, name, want, description) {
+    if (!entity || !entity.id || !name) return;
     const has = (entity.tags || []).some((t) => (t.name || "").toLowerCase() === name.toLowerCase());
-    if (has === watched) return;
-    const key = kind + ":" + entity.id + ":" + watched;
+    if (has === want) return;
+    const key = kind + ":" + entity.id + ":" + name.toLowerCase() + ":" + want;
     if (tagSyncDone[key]) return; // already sent this change on this page view
     tagSyncDone[key] = true;
     try {
-      const tagId = await getWatchedTagId(name, watched);
-      if (tagId) await setWatchedTag(kind, entity.id, tagId, watched);
+      const tagId = await getWatchedTagId(name, want, description);
+      if (tagId) await setWatchedTag(kind, entity.id, tagId, want);
     } catch (err) {
       delete tagSyncDone[key];
       console.error("[WhisparrBridge] could not update the " + name + " tag", err);
+    }
+  }
+
+  async function syncWatchedTag(settings, kind, entity, watched) {
+    if (!settings.tagEnabled) return;
+    await syncTag(kind, entity, settings.tagName, watched, WATCHED_DESCRIPTION);
+  }
+
+  // ---- Stash-box ID tags (StashID:StashDB etc.): no Whisparr needed
+
+  const DEFAULT_STASH_ID_TAGS = [
+    { endpoint: "https://theporndb.net/graphql", tag: "StashID:ThePornDB", enabled: true },
+    { endpoint: "https://stashdb.org/graphql", tag: "StashID:StashDB", enabled: true },
+    { endpoint: "https://pmvstash.org/graphql", tag: "StashID:PMVStash", enabled: true },
+    { endpoint: "https://javstash.org/graphql", tag: "StashID:JAVStash", enabled: true },
+    { endpoint: "https://fansdb.cc/graphql", tag: "StashID:FansDB", enabled: true },
+  ];
+
+  function readStashIdTagList(raw) {
+    try {
+      const list = JSON.parse(raw.stashIdTags || "null");
+      if (Array.isArray(list)) return list.filter((r) => r && typeof r === "object");
+    } catch (e) {
+      /* fall through to the defaults */
+    }
+    return DEFAULT_STASH_ID_TAGS.map((r) => Object.assign({}, r));
+  }
+
+  function endpointKey(url) {
+    const text = String(url || "").trim();
+    try {
+      const host = new URL(text.includes("://") ? text : "https://" + text).hostname.toLowerCase();
+      return host.startsWith("www.") ? host.slice(4) : host;
+    } catch (e) {
+      return text.toLowerCase();
+    }
+  }
+
+  function hasIdFrom(entity, endpoint) {
+    const key = endpointKey(endpoint);
+    return ((entity && entity.stash_ids) || []).some((s) => s.stash_id && endpointKey(s.endpoint) === key);
+  }
+
+  async function syncStashIdTags(settings, kind, entity) {
+    for (const rule of settings.stashIdRules || []) {
+      await syncTag(
+        kind,
+        entity,
+        rule.tag,
+        hasIdFrom(entity, rule.endpoint),
+        "Has a Stash ID from " + endpointKey(rule.endpoint) + ". Managed by the Whisparr Bridge plugin."
+      );
     }
   }
 
@@ -1674,6 +1733,11 @@
     const ids = useMemo(() => (settings && !settings.failed ? findStashIds(entity, settings.box) : []), [settings, entity]);
     const onReport = useCallback((id, report) => setReports((r) => Object.assign({}, r, { [id || ""]: report })), []);
 
+    // Stash-box ID tags follow the item's stash IDs (no Whisparr involved).
+    useEffect(() => {
+      if (settings && !settings.failed) syncStashIdTags(settings, kind, entity);
+    }, [settings, entity, kind]);
+
     useEffect(() => {
       if (!settings || settings.failed || !ids.length) return;
       const all = ids.map((id) => reports[id]);
@@ -2085,33 +2149,149 @@
     );
   }
 
-  function TagModal({ raw, show, onHide, onSave }) {
-    const [name, setName] = useState(raw.watchedTagName || "");
+  function TagsModal({ raw, show, onHide, onSave }) {
+    const initial = () => ({
+      watchedEnabled: !raw.disableWatchedTag,
+      watchedName: String(raw.watchedTagName || ""),
+      idEnabled: !!raw.stashIdTagsEnabled,
+      rows: readStashIdTagList(raw).map((r) => ({
+        endpoint: String(r.endpoint || ""),
+        tag: String(r.tag || ""),
+        enabled: r.enabled !== false,
+      })),
+    });
+    const [form, setForm] = useState(initial);
     const [saving, setSaving] = useState(false);
     useEffect(() => {
-      if (show) setName(raw.watchedTagName || "");
+      if (show) setForm(initial());
     }, [show]);
+    const set = (patch) => setForm((f) => Object.assign({}, f, patch));
+    const setRow = (n, patch) =>
+      setForm((f) => Object.assign({}, f, { rows: f.rows.map((r, i) => (i === n ? Object.assign({}, r, patch) : r)) }));
+
+    // Every listed stash-box needs an endpoint and a tag name; tag names must differ.
+    const problems = [];
+    const seen = new Set();
+    form.rows.forEach((r, n) => {
+      const tag = r.tag.trim().toLowerCase();
+      if (!r.endpoint.trim()) problems.push("Row " + (n + 1) + " needs a stash-box address");
+      if (!tag) problems.push("Row " + (n + 1) + " needs a tag name");
+      else if (seen.has(tag)) problems.push('"' + r.tag.trim() + '" is used twice');
+      seen.add(tag);
+    });
+
     async function save() {
+      if (problems.length) return;
       setSaving(true);
       try {
-        await onSave({ watchedTagName: name.trim() });
+        await onSave({
+          disableWatchedTag: !form.watchedEnabled,
+          watchedTagName: form.watchedName.trim(),
+          stashIdTagsEnabled: form.idEnabled,
+          stashIdTags: JSON.stringify(
+            form.rows.map((r) => ({ endpoint: r.endpoint.trim(), tag: r.tag.trim(), enabled: r.enabled }))
+          ),
+        });
         onHide();
       } finally {
         setSaving(false);
       }
     }
+
     return h(
       SettingsModal,
-      { title: "Watched tag", show, onHide, onSave: save, saving },
+      { title: "Tags", show, onHide, onSave: save, saving },
+      h(
+        "p",
+        { className: "text-muted" },
+        "Tags the plugin keeps up to date on scenes, performers and studios, for filtering. They're created when first needed with Auto Tag switched off, and removed from items that no longer qualify. Renaming a tag leaves the old one as it is. Sync library now (on the Tags row) fills them in across the whole library."
+      ),
+      h("h6", null, "Whisparr Watched"),
+      h(Switch, {
+        id: "wb-set-watched-on",
+        label: "Tag what's monitored in Whisparr",
+        checked: form.watchedEnabled,
+        onChange: (v) => set({ watchedEnabled: v }),
+      }),
       h(TextField, {
         id: "wb-set-tagname",
         label: "Tag name",
-        value: name,
-        onChange: setName,
+        value: form.watchedName,
+        onChange: (v) => set({ watchedName: v }),
         placeholder: "Whisparr Watched",
-        help:
-          "Kept on performers, studios and scenes that are monitored in Whisparr. Created when first needed, with Auto Tag switched off for it. Renaming leaves the old tag as it is.",
-      })
+      }),
+      h("h6", { className: "mt-3" }, "Stash-box IDs"),
+      h(Switch, {
+        id: "wb-set-ids-on",
+        label: "Tag items that have a Stash ID from these stash-boxes",
+        checked: form.idEnabled,
+        onChange: (v) => set({ idEnabled: v }),
+        help: "Works for any stash-box, not just the one Whisparr uses. Updated as soon as the tagger or an edit changes an item's stash IDs.",
+      }),
+      h(
+        "div",
+        { className: "wb-idtags", role: "group", "aria-label": "Stash-box ID tags" },
+        h(
+          "div",
+          { className: "wb-idtags-head", "aria-hidden": true },
+          h("span", null, "On"),
+          h("span", null, "Stash-box address"),
+          h("span", null, "Tag name"),
+          h("span", null, "")
+        ),
+        form.rows.map((r, n) =>
+          h(
+            "div",
+            { key: n, className: "wb-idtags-row" },
+            h(Form.Check, {
+              type: "checkbox",
+              id: "wb-idtag-on-" + n,
+              "aria-label": "Use row " + (n + 1),
+              checked: r.enabled,
+              onChange: (e) => setRow(n, { enabled: e.target.checked }),
+            }),
+            h(Form.Control, {
+              size: "sm",
+              value: r.endpoint,
+              "aria-label": "Stash-box address, row " + (n + 1),
+              placeholder: "https://stashdb.org/graphql",
+              onChange: (e) => setRow(n, { endpoint: e.target.value }),
+            }),
+            h(Form.Control, {
+              size: "sm",
+              value: r.tag,
+              "aria-label": "Tag name, row " + (n + 1),
+              placeholder: "StashID:StashDB",
+              onChange: (e) => setRow(n, { tag: e.target.value }),
+            }),
+            h(
+              Button,
+              {
+                variant: "outline-danger",
+                size: "sm",
+                "aria-label": "Remove row " + (n + 1),
+                onClick: () => set({ rows: form.rows.filter((_, i) => i !== n) }),
+              },
+              "✕"
+            )
+          )
+        )
+      ),
+      problems.length ? h("div", { className: "wb-error mt-2" }, problems.join(". ") + ".") : null,
+      h(
+        "div",
+        { className: "wb-actions" },
+        h(
+          Button,
+          { variant: "secondary", size: "sm", onClick: () => set({ rows: form.rows.concat([{ endpoint: "", tag: "", enabled: true }]) }) },
+          "Add stash-box"
+        ),
+        h(
+          Button,
+          { variant: "secondary", size: "sm", onClick: () => set({ rows: DEFAULT_STASH_ID_TAGS.map((r) => Object.assign({}, r)) }) },
+          "Reset list to defaults"
+        )
+      )
     );
   }
 
@@ -2228,7 +2408,7 @@
     try {
       await stashGql(
         "mutation ($id: ID!, $task: String) { runPluginTask(plugin_id: $id, task_name: $task) }",
-        { id: PLUGIN_ID, task: "Sync Whisparr Watched tags" }
+        { id: PLUGIN_ID, task: "Sync tags" }
       );
       if (Toast) Toast.success("Library sync started. Progress shows in Stash's job queue.");
     } catch (err) {
@@ -2312,15 +2492,25 @@
       h(
         SettingRow,
         {
-          title: "Watched tag",
-          value: s.tagEnabled ? "Tag: " + s.tagName : null,
-          description: "Keeps a Stash tag on performers, studios and scenes that are monitored in Whisparr, so you can filter for them.",
+          title: "Tags",
+          value:
+            "Watched: " +
+            (s.tagEnabled ? s.tagName : "off") +
+            " · Stash-box IDs: " +
+            (raw.stashIdTagsEnabled ? s.stashIdRules.length + " tag" + (s.stashIdRules.length === 1 ? "" : "s") : "off"),
+          description:
+            "Tags kept up to date on scenes, performers and studios for filtering: what's monitored in Whisparr, and which stash-boxes each item has IDs from (StashID:StashDB etc.).",
         },
-        switchFor("wb-tag-enabled", s.tagEnabled ? "On" : "Off", s.tagEnabled, (v) => save({ disableWatchedTag: !v })),
         h(Button, { variant: "secondary", size: "sm", onClick: () => setModal("tag") }, "Edit"),
         h(
           Button,
-          { variant: "secondary", size: "sm", disabled: !s.tagEnabled, onClick: () => startTagSync(Toast), title: "Check every performer, studio and scene now" },
+          {
+            variant: "secondary",
+            size: "sm",
+            disabled: !s.tagEnabled && !raw.stashIdTagsEnabled,
+            onClick: () => startTagSync(Toast),
+            title: "Bring all of these tags up to date on every performer, studio and scene now",
+          },
           "Sync library now"
         )
       ),
@@ -2364,7 +2554,7 @@
       ),
       h(ConnectionModal, { raw, show: modal === "connection", onHide: () => setModal(null), onSave: save }),
       h(PresetModal, { raw, show: modal === "preset", onHide: () => setModal(null), onSave: save }),
-      h(TagModal, { raw, show: modal === "tag", onHide: () => setModal(null), onSave: save }),
+      h(TagsModal, { raw, show: modal === "tag", onHide: () => setModal(null), onSave: save }),
       h(ImportModal, { raw, show: modal === "import", onHide: () => setModal(null), onSave: save })
     );
   }

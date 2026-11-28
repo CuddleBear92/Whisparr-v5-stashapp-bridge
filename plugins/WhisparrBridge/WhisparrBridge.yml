@@ -1,6 +1,6 @@
 name: Whisparr Bridge
 description: Shows and manages performers, studios and scenes in Whisparr v5 from their Stash pages.
-version: 0.7.9
+version: 0.8.0
 url: https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge
 
 ui:
@@ -26,14 +26,19 @@ errLog: error
 # hook queues a background "Import scene into Whisparr" job (only if that setting
 # is on and Whisparr doesn't already have the file). The hook itself returns fast.
 hooks:
-  - name: Import tagged scenes into Whisparr
-    description: Queues an import into Whisparr when a scene gets an ID from Whisparr's stash-box (if turned on in the plugin settings).
+  - name: Keep tags and imports up to date
+    description: When a scene, performer or studio gets or loses stash IDs, updates its stash-box ID tags; for scenes, queues an import into Whisparr if that's turned on.
     triggeredBy:
+      - Scene.Create.Post
       - Scene.Update.Post
+      - Performer.Create.Post
+      - Performer.Update.Post
+      - Studio.Create.Post
+      - Studio.Update.Post
 
 tasks:
-  - name: Sync Whisparr Watched tags
-    description: Tags every performer, studio and scene that is monitored in Whisparr with the watched tag, and untags the rest.
+  - name: Sync tags
+    description: Brings the Whisparr Watched tag and the stash-box ID tags up to date on every performer, studio and scene.
     defaultArgs:
       mode: syncTags
 
@@ -98,6 +103,14 @@ settings:
     displayName: "Preset: unmonitor other years"
     description: When on, applying the preset also unmonitors works from years outside it. When off, it only adds monitoring.
     type: BOOLEAN
+  stashIdTagsEnabled:
+    displayName: Stash-box ID tags
+    description: Tag scenes, performers and studios that have a Stash ID from each listed stash-box (e.g. StashID:StashDB).
+    type: BOOLEAN
+  stashIdTags:
+    displayName: Stash-box ID tag list
+    description: 'JSON list of {"endpoint": "https://stashdb.org/graphql", "tag": "StashID:StashDB", "enabled": true}. Edit it in the Tags window.'
+    type: STRING
   watchedTagName:
     displayName: Watched tag name
     description: Stash tag kept on performers, studios and scenes that are monitored in Whisparr. Empty means "Whisparr Watched".

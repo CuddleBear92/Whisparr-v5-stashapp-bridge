@@ -56,6 +56,14 @@ def parse_body(raw):
         return text
 
 
+def stash_ids_changed(hook):
+    """Whether this Create/Update hook touches stash IDs. Update hooks list the
+    changed fields; Stash sends none for Create hooks, so look at the input."""
+    if str(hook.get("type") or "").endswith(".Create.Post"):
+        return bool((hook.get("input") or {}).get("stash_ids"))
+    return "stash_ids" in (hook.get("inputFields") or [])
+
+
 def main():
     try:
         payload = json.loads(sys.stdin.read() or "{}")
@@ -65,18 +73,27 @@ def main():
 
     args = payload.get("args") or {}
     hook = args.get("hookContext")
-    if hook and "stash_ids" not in (hook.get("inputFields") or []):
+    if hook and not stash_ids_changed(hook):
         respond("no stash_ids change")  # most saves: nothing to do, return straight away
         return
     if hook:
-        # Scene.Update.Post: runs inside Stash's save request, so it only queues work.
-        import whisparr_import
+        # Create/Update hooks with changed stash IDs. They run inside Stash's save
+        # request, so they only do quick work (tags) and queue the rest (imports).
+        import whisparr_tasks
 
+        results = []
         try:
-            respond(whisparr_import.hook_scene_update(payload.get("server_connection") or {}, hook, log))
+            results.append(whisparr_tasks.hook_stash_id_tags(payload.get("server_connection") or {}, hook, log))
         except Exception as e:
-            log("w", "Whisparr import hook: %s" % e)
-            respond("hook skipped: %s" % e)
+            log("w", "Stash-box ID tags hook: %s" % e)
+        if str(hook.get("type") or "").startswith("Scene."):
+            import whisparr_import
+
+            try:
+                results.append(whisparr_import.hook_scene_update(payload.get("server_connection") or {}, hook, log))
+            except Exception as e:
+                log("w", "Whisparr import hook: %s" % e)
+        respond(results)
         return
 
     if args.get("mode") == "importScene":
