@@ -421,3 +421,24 @@
     grid-column: 2;
   }
 }
+
+/* What's new */
+.wb-changelog-version {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 1rem;
+  margin: 1.1rem 0 0.4rem;
+  padding-bottom: 0.2rem;
+}
+
+.wb-changelog-version:first-child {
+  margin-top: 0;
+}
+
+.wb-changelog-list {
+  margin-bottom: 0.4rem;
+  padding-left: 1.25rem;
+}
+
+.wb-changelog-list li {
+  margin-bottom: 0.2rem;
+}

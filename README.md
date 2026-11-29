@@ -1,10 +1,25 @@
 # Whisparr v5 ⇄ Stash bridge
 
+[![Version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FCuddleBear92%2FWhisparr-v5-stashapp-bridge%2Fmain%2Fplugins%2FWhisparrBridge%2FWhisparrBridge.yml&query=%24.version&label=version&color=7c3aed)](plugins/WhisparrBridge/docs/CHANGELOG.md)
+[![Publish](https://img.shields.io/github/actions/workflow/status/CuddleBear92/Whisparr-v5-stashapp-bridge/publish.yml?branch=main&label=publish)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/actions/workflows/publish.yml)
+[![Last commit](https://img.shields.io/github/last-commit/CuddleBear92/Whisparr-v5-stashapp-bridge?label=updated)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/commits/main)
+[![Stars](https://img.shields.io/github/stars/CuddleBear92/Whisparr-v5-stashapp-bridge?style=flat)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/stargazers)
+[![Issues](https://img.shields.io/github/issues/CuddleBear92/Whisparr-v5-stashapp-bridge)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/issues)
+
+[![Stash plugin](https://img.shields.io/badge/Stash-plugin-1f6feb)](https://github.com/stashapp/stash)
+[![Whisparr v5](https://img.shields.io/badge/Whisparr-v5-e44c65)](https://github.com/Whisparr/whisparr-next)
+[![JavaScript](https://img.shields.io/badge/JavaScript-UI-F7DF1E?logo=javascript&logoColor=black)](plugins/WhisparrBridge/whisparr_bridge.js)
+[![Python](https://img.shields.io/badge/Python-3%20%28stdlib%20only%29-3776AB?logo=python&logoColor=white)](plugins/WhisparrBridge/)
+[![React](https://img.shields.io/badge/React-Stash%20plugin%20API-61DAFB?logo=react&logoColor=black)](https://docs.stashapp.cc/)
+
 A [Stash](https://github.com/stashapp/stash) plugin that shows what your
 [Whisparr v5](https://github.com/Whisparr/whisparr-next) server knows about a
 performer, studio or scene, and lets you manage it from that Stash page.
 
 > Built for **Whisparr v5** (`/api/v5`) only. Whisparr v2/v3 use a different API and won't work.
+
+**[Changelog](plugins/WhisparrBridge/docs/CHANGELOG.md)**: also shown in Stash under
+Settings › Plugins › Whisparr Bridge › Version › What's new.
 
 ## What it does
 
@@ -63,6 +78,7 @@ Copy the `plugins/WhisparrBridge` folder into your Stash `plugins` folder
 
 | Row | What's in it |
 |---|---|
+| **Version** | The installed version, and **What's new** with the changelog. |
 | **Whisparr connection** | Edit opens a window with host (as seen from the Stash server), port (empty = 6969), API key, Whisparr's stash-box (StashDB or ThePornDB), optional URL base and optional link URL for "Open in Whisparr". **Test connection** checks the details and warns if the stash-box doesn't match Whisparr's. |
 | **Show on** | Performers / Studios / Scenes switches for where the panel appears. |
 | **Preset** | On/off switch, and Edit for the preset window: Monitor scenes, Monitor movies, Monitor JAV, Monitor new items, Search on add, years to monitor (`all`, `none`, `2020+`, `2018-2022`, `-2015`, `last 5`, or a mix like `2015, 2019-2021`), unmonitor other years, and **Ask before applying**. |
@@ -213,7 +229,8 @@ only forwards to paths under `/api/` on the configured Whisparr URL.
 that touches `plugins/` (or when run by hand from the Actions tab). Enable it once under **Settings › Pages › Build and
 deployment › Source: GitHub Actions**.
 
-Bump `version:` in `plugins/WhisparrBridge/WhisparrBridge.yml` for each release;
+Bump `version:` in `plugins/WhisparrBridge/WhisparrBridge.yml` and add an entry
+to `plugins/WhisparrBridge/docs/CHANGELOG.md` for each release;
 the published version also carries the commit hash, so Stash sees updates.
 
 ## Ideas / roadmap

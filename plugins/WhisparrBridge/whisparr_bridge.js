@@ -2404,6 +2404,74 @@
     );
   }
 
+  // ---- What's new: the changelog shipped in the plugin (docs/CHANGELOG.md)
+
+  const CHANGELOG_URL = "/plugin/" + PLUGIN_ID + "/assets/docs/CHANGELOG.md";
+
+  // **bold**, `code` and [links](https://...) inside a line, as React elements (no HTML).
+  function renderInline(text, keyBase) {
+    const out = [];
+    const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+    let last = 0;
+    let m;
+    let n = 0;
+    while ((m = re.exec(text))) {
+      if (m.index > last) out.push(text.slice(last, m.index));
+      const key = keyBase + "-" + n++;
+      if (m[1]) out.push(h("strong", { key }, m[1]));
+      else if (m[2]) out.push(h("code", { key }, m[2]));
+      else out.push(h("a", { key, href: m[4], target: "_blank", rel: "noopener noreferrer" }, m[3]));
+      last = re.lastIndex;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
+
+  // Just enough Markdown for the changelog: ## headings, - lists and paragraphs.
+  function renderChangelog(md) {
+    const blocks = [];
+    let list = null;
+    md.split(/\r?\n/).forEach((line, i) => {
+      const t = line.trim();
+      if (t.startsWith("- ")) {
+        if (!list) {
+          list = [];
+          blocks.push(h("ul", { key: "ul" + i, className: "wb-changelog-list" }, list));
+        }
+        list.push(h("li", { key: "li" + i }, renderInline(t.slice(2), "li" + i)));
+        return;
+      }
+      list = null;
+      if (!t || t.startsWith("# ")) return;
+      if (t.startsWith("## ")) blocks.push(h("h5", { key: "h" + i, className: "wb-changelog-version" }, renderInline(t.slice(3), "h" + i)));
+      else blocks.push(h("p", { key: "p" + i }, renderInline(t, "p" + i)));
+    });
+    return blocks;
+  }
+
+  function ChangelogModal({ show, onHide }) {
+    const { Modal } = Bootstrap;
+    const [text, setText] = useState(null);
+    const [error, setError] = useState(null);
+    useEffect(() => {
+      if (!show || text) return;
+      fetch(CHANGELOG_URL, { cache: "no-store", credentials: "same-origin" })
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))))
+        .then(setText, (err) => setError("Could not load the changelog (" + err.message + ")."));
+    }, [show]);
+    return h(
+      Modal,
+      { show, onHide, size: "lg", className: "wb-modal", scrollable: true },
+      h(Modal.Header, { closeButton: true }, h(Modal.Title, null, "What's new in Whisparr Bridge")),
+      h(
+        Modal.Body,
+        { className: "wb-changelog" },
+        error ? h("div", { className: "wb-error" }, error) : text ? renderChangelog(text) : h(Spinner, { animation: "border", size: "sm" })
+      ),
+      h(Modal.Footer, null, h(Button, { variant: "secondary", onClick: onHide }, "Close"))
+    );
+  }
+
   async function startTagSync(Toast) {
     try {
       await stashGql(
@@ -2422,9 +2490,14 @@
     const [raw, setRaw] = useState(null);
     const [error, setError] = useState(null);
     const [modal, setModal] = useState(null);
+    const [version, setVersion] = useState(null);
 
     useEffect(() => {
       loadRawSettings().then(setRaw, (err) => setError(err.message));
+      stashGql("query { plugins { id version } }").then(
+        (d) => setVersion(((d.plugins || []).find((p) => p.id === PLUGIN_ID) || {}).version || null),
+        () => {}
+      );
     }, []);
 
     async function save(patch) {
@@ -2467,6 +2540,15 @@
     return h(
       "div",
       { className: "plugin-settings wb-settings" },
+      h(
+        SettingRow,
+        {
+          title: "Version",
+          value: version ? "Whisparr Bridge " + version : null,
+          description: "What changed in each version.",
+        },
+        h(Button, { variant: "secondary", size: "sm", onClick: () => setModal("changelog") }, "What's new")
+      ),
       h(
         SettingRow,
         { title: "Whisparr connection", value: connValue, description: "Where Whisparr v5 is and which stash-box it uses." },
@@ -2555,7 +2637,8 @@
       h(ConnectionModal, { raw, show: modal === "connection", onHide: () => setModal(null), onSave: save }),
       h(PresetModal, { raw, show: modal === "preset", onHide: () => setModal(null), onSave: save }),
       h(TagsModal, { raw, show: modal === "tag", onHide: () => setModal(null), onSave: save }),
-      h(ImportModal, { raw, show: modal === "import", onHide: () => setModal(null), onSave: save })
+      h(ImportModal, { raw, show: modal === "import", onHide: () => setModal(null), onSave: save }),
+      h(ChangelogModal, { show: modal === "changelog", onHide: () => setModal(null) })
     );
   }
 

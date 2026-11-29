@@ -1,6 +1,6 @@
 name: Whisparr Bridge
 description: Shows and manages performers, studios and scenes in Whisparr v5 from their Stash pages.
-version: 0.8.0
+version: 0.8.1
 url: https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge
 
 ui:
@@ -11,6 +11,8 @@ ui:
   # Last import result per scene (written by the import job), read by the scene tab.
   assets:
     state: state
+    # docs/CHANGELOG.md, shown under "What's new" in the plugin settings
+    docs: docs
 
 # Requests to Whisparr are relayed through whisparr_proxy.py on the Stash
 # server. Stash's Content-Security-Policy blocks the browser from calling
