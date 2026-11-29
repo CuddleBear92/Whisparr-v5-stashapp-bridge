@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.9.1 — 2026-11-29
+
+- Card badges moved off the picture into the card's text area, with a **Position** setting: **By the counters** (default, next to the scene/movie/tag counters) or **On the age line**. Cards without an age or counters still get their badge.
+
 ## 0.9.0 — 2026-11-29
 
 - **Card badges**: the watch counter and coloured light on performer and studio cards in Stash's lists (off by default; Settings › Card badges). All cards on screen are checked in one request, answers are reused for 2 minutes, and nothing is shown or retried for 3 minutes if Whisparr is offline.

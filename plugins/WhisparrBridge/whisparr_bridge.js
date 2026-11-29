@@ -96,6 +96,7 @@
             .map((r) => ({ tag: String(r.tag).trim(), endpoint: String(r.endpoint).trim() }))
         : [],
       cardBadges: { performer: !!raw.cardBadgesPerformers, studio: !!raw.cardBadgesStudios },
+      cardBadgePosition: raw.cardBadgePosition === "details" ? "details" : "counters",
       disabled: {
         performer: !!raw.disablePerformers,
         studio: !!raw.disableStudios,
@@ -1897,7 +1898,9 @@
     cardListeners.forEach((fn) => fn());
   }
 
-  function CardBadge({ kind, entity }) {
+  // placement: "counters" (next to the scene/tag counters) or "details" (the age line).
+  // Only the one chosen in the settings shows.
+  function CardBadge({ kind, entity, placement, standalone }) {
     const [settings, setSettings] = useState(null);
     const [, setTick] = useState(0);
     useEffect(() => {
@@ -1910,7 +1913,10 @@
         cardListeners.delete(fn);
       };
     }, []);
-    const ids = settings && settings.cardBadges[kind] && settings.baseUrl && settings.apiKey ? findStashIds(entity, settings.box) : [];
+    const ids =
+      settings && settings.cardBadges[kind] && settings.cardBadgePosition === placement && settings.baseUrl && settings.apiKey
+        ? findStashIds(entity, settings.box)
+        : [];
     const key = ids.join(",");
     useEffect(() => {
       if (ids.length) requestCardStatus(kind, ids);
@@ -1922,7 +1928,7 @@
     const hit = hits.find((x) => x.item.monitored) || hits[0];
     if (!hit) return null; // not in Whisparr, not loaded yet, or Whisparr unreachable
     const st = watchStatus(settings, hit.meta, hit.item);
-    return h(
+    const badge = h(
       "span",
       {
         className: "wb-watch wb-watch-" + st.level + " wb-card-badge",
@@ -1934,18 +1940,59 @@
       h("span", { className: "wb-dot", "aria-hidden": true }),
       st.on + "/" + st.total
     );
+    // A card with nothing to count has no counters row: bring a divider and a row of its own.
+    return standalone ? h(Fragment, null, h("hr"), h("div", { className: "wb-card-counters wb-card-counters-solo" }, badge)) : badge;
   }
 
-  afterPatch("PerformerCard.Overlays", function (props, result) {
+  // The badge sits at the right end of the card's first details line (the age line
+  // on performer cards), level with the card's text rather than over the picture.
+  function cardDetailsRow(details, kind, entity) {
+    return h(
+      "div",
+      { className: "wb-card-details" },
+      h("div", { className: "wb-card-details-main" }, details),
+      h(CardBadge, { kind, entity, placement: "details" })
+    );
+  }
+
+  // Or at the right end of the counters row (scenes, groups, tags ...). Stash leaves
+  // that row out when there's nothing to count; then the badge brings its own.
+  function cardCountersRow(popovers, kind, entity) {
+    if (!popovers) return h(CardBadge, { kind, entity, placement: "counters", standalone: true });
+    const badge = h(CardBadge, { key: "wb-card", kind, entity, placement: "counters" });
+    // Stash renders <><hr/><ButtonGroup className="card-popovers">counters</ButtonGroup></>:
+    // add the badge as one more item in that group, so it flows and wraps with the counters.
+    if (React.isValidElement(popovers) && popovers.type === Fragment) {
+      let added = false;
+      const children = React.Children.map(popovers.props.children, (child) => {
+        if (!added && React.isValidElement(child) && /(^|\s)card-popovers(\s|$)/.test(child.props.className || "")) {
+          added = true;
+          return React.cloneElement(child, null, React.Children.toArray(child.props.children).concat(badge));
+        }
+        return child;
+      });
+      if (added) return h(Fragment, null, children);
+    }
+    // Anything else: the counters with the badge in a column beside them.
+    return h("div", { className: "wb-card-counters" }, popovers, h(CardBadge, { kind, entity, placement: "counters" }));
+  }
+
+  afterPatch("PerformerCard.Details", function (props, result) {
     if (!props || !props.performer) return result;
-    return h(Fragment, null, result, h(CardBadge, { key: "wb-card", kind: "performer", entity: props.performer }));
+    return cardDetailsRow(result, "performer", props.performer);
   });
 
-  // StudioCard has no overlay slot of its own: add the badge to the overlays of the card it returns.
+  afterPatch("PerformerCard.Popovers", function (props, result) {
+    if (!props || !props.performer) return result;
+    return cardCountersRow(result, "performer", props.performer);
+  });
+
+  // StudioCard has no slots of its own: change the details and counters of the card it returns.
   afterPatch("StudioCard", function (props, result) {
     if (!props || !props.studio || !React.isValidElement(result)) return result;
     return React.cloneElement(result, {
-      overlays: h(Fragment, null, result.props.overlays, h(CardBadge, { key: "wb-card", kind: "studio", entity: props.studio })),
+      details: cardDetailsRow(result.props.details, "studio", props.studio),
+      popovers: cardCountersRow(result.props.popovers, "studio", props.studio),
     });
   });
 
@@ -1996,6 +2043,7 @@
         "**Red**: in Whisparr but not monitored.",
         "No badge: Whisparr doesn't have it, or the item has no Stash ID from Whisparr's stash-box.",
       ],
+      "**Position**: **By the counters** puts it at the right end of the row with the scene, movie and tag counters (the same place on every card). **On the age line** puts it at the right end of the first line under the name: the age on performer cards, the parent studio on studio cards. Cards without an age or counters still get the badge, on a line of its own.",
       "It's light on purpose: all the cards on screen are checked in **one** request, answers are reused for 2 minutes, and if Whisparr is slow or offline the badges simply don't show and the plugin stops asking for 3 minutes. Stash itself is never held up.",
     ],
     "Show on": [
@@ -2791,7 +2839,20 @@
         SettingRow,
         { title: "Card badges", description: "Whisparr's watch counter and light on performer and studio cards in Stash's lists." },
         switchFor("wb-badge-performer", "Performers", !!raw.cardBadgesPerformers, (v) => save({ cardBadgesPerformers: v })),
-        switchFor("wb-badge-studio", "Studios", !!raw.cardBadgesStudios, (v) => save({ cardBadgesStudios: v }))
+        switchFor("wb-badge-studio", "Studios", !!raw.cardBadgesStudios, (v) => save({ cardBadgesStudios: v })),
+        h(
+          Form.Control,
+          {
+            as: "select",
+            size: "sm",
+            className: "wb-inline-select wb-badge-position",
+            "aria-label": "Card badge position",
+            value: raw.cardBadgePosition === "details" ? "details" : "counters",
+            onChange: (e) => save({ cardBadgePosition: e.target.value }),
+          },
+          h("option", { value: "counters" }, "By the counters"),
+          h("option", { value: "details" }, "On the age line")
+        )
       ),
       h(
         SettingRow,

@@ -96,7 +96,7 @@ Copy the `plugins/WhisparrBridge` folder into your Stash `plugins` folder
 | **Version** | The installed version, and **What's new** with the changelog. |
 | **Whisparr connection** | Edit opens a window with host (as seen from the Stash server), port (empty = 6969), API key, Whisparr's stash-box (StashDB or ThePornDB), optional URL base and optional link URL for "Open in Whisparr". **Test connection** checks the details and warns if the stash-box doesn't match Whisparr's. |
 | **Show on** | Performers / Studios / Scenes switches for where the panel appears. |
-| **Card badges** | Performers / Studios switches (off by default) for the watch counter and light on cards in Stash's lists. One request covers every card on screen, answers are reused for 2 minutes, and if Whisparr is offline nothing is shown and it isn't asked again for 3 minutes. |
+| **Card badges** | Performers / Studios switches (off by default) for the watch counter and light on cards in Stash's lists. One request covers every card on screen, answers are reused for 2 minutes, and if Whisparr is offline nothing is shown and it isn't asked again for 3 minutes. **Position**: by the scene/tag counters (default) or on the right of the age line; cards with no age or no counters still get the badge. |
 | **Preset** | On/off switch, and Edit for the preset window: Monitor scenes, Monitor movies, Monitor JAV, Monitor new items, Search on add, years to monitor (`all`, `none`, `2020+`, `2018-2022`, `-2015`, `last 5`, or a mix like `2015, 2019-2021`), unmonitor other years, and **Ask before applying**. |
 | **Tags** | Edit opens the Tags window (watched tag and stash-box ID tags, below). **Sync library now** brings all of them up to date across the whole library. |
 
