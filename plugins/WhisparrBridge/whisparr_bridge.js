@@ -1849,6 +1849,93 @@
     settingsPromise = null;
   }
 
+  // Plain-language help behind the "?" next to each settings row. Strings are
+  // paragraphs; arrays are bullet lists. **bold** and `code` work.
+  const HELP = {
+    Version: [
+      "Shows which version of Whisparr Bridge you have installed.",
+      "**What's new** lists what changed in each version, newest first. Stash's Available Plugins section tells you when there's an update.",
+    ],
+    "Whisparr connection": [
+      "Tells the plugin where your Whisparr v5 server is, so it can show and change things in it.",
+      [
+        "**Host**: the address of Whisparr **as the Stash server sees it**, e.g. `192.168.1.20`, or a Docker name like `whisparr`.",
+        "**Port**: usually `6969`. Leave it empty for the default.",
+        "**API key**: found in Whisparr under Settings › General › Security.",
+        "**Scene metadata source**: pick the same one Whisparr uses (StashDB or ThePornDB). Items are matched by their Stash ID from that site, never by name.",
+        "**Link URL**: only needed if your browser reaches Whisparr at a different address, for the **Open in Whisparr** links.",
+      ],
+      "Press **Test connection** to check it before saving.",
+    ],
+    "Show on": [
+      "Choose which Stash pages get the Whisparr panel: performer pages, studio pages, and a Whisparr tab on scene pages.",
+      "Switching a page type off only hides the panel there. Tags and imports keep working.",
+    ],
+    Preset: [
+      "A preset is your usual way of following a performer or studio in Whisparr, saved once so you can apply it with one click.",
+      [
+        "**Watch settings**: Monitor scenes, Monitor movies, Monitor JAV (only where Whisparr offers it), Monitor new items and Search on add.",
+        "**Years**: which release years to monitor, e.g. `all`, `2020+`, `2018-2022` or `last 5`.",
+        "**Ask before applying**: shows what will change first, instead of applying straight away.",
+      ],
+      "With the preset on, performer and studio panels get an **Apply preset** button in their header. The coloured light next to the counter shows at a glance whether an item matches your preset: green matches, yellow differs, red isn't monitored.",
+    ],
+    Tags: [
+      "Tags the plugin keeps up to date for you, so you can filter on them in Stash (for example in an advanced filter, to find or exclude things).",
+      [
+        "**Whisparr Watched**: on performers, studios and scenes that are monitored in Whisparr.",
+        "**Stash-box IDs**: one tag per stash-box an item has an ID from, e.g. `StashID:StashDB`. Works for any stash-box and doesn't need Whisparr.",
+      ],
+      "Tags are added and removed automatically: when you open a page, and right after the tagger or an edit changes an item's Stash IDs. Press **Sync library now** once to fill them in across your whole library; it runs in Stash's task queue.",
+      "The tags are created with Auto Tag switched off, so Stash's Auto Tag never applies them by itself.",
+    ],
+    "Import tagged scenes": [
+      "Lets the scene tagger feed Whisparr. When you tag a scene in Stash and Whisparr doesn't have its file yet, the plugin:",
+      [
+        "adds the scene to Whisparr (and monitors it, if set),",
+        "imports the file the same way Whisparr's own Manual Import would: moved and renamed, and cleared from Activity › Queue,",
+        "then rescans the new folder in Stash, so your scene points at the file's new location.",
+      ],
+      "Whisparr's own rules still apply: a file that isn't an upgrade (lower quality or custom format score) is refused, and nothing is moved.",
+      "**Path mappings** are only needed if Stash and Whisparr see the same folders under different paths (e.g. different Docker mounts): one line per folder, Stash path first, e.g. `/H/whisparr => /synology/whisparr`.",
+      "The result shows in the scene's Whisparr tab under **Last import attempt**. You can also start it by hand there with **Import file into Whisparr**.",
+    ],
+    "Deleted scenes": [
+      "Decides what happens in Whisparr when you delete a scene with the **Delete** button on that scene's page in Stash.",
+      [
+        "**Do nothing**: Whisparr isn't touched.",
+        "**Unmonitor it**: it stays in Whisparr but won't be searched for or downloaded again.",
+        "**Remove it and exclude it**: removed from Whisparr and put on its exclusion list, so following the studio or performer never brings it back.",
+      ],
+      "Deletes from the duplicate checker or bulk deletes from lists are not affected. The scene's Whisparr tab also has **Delete scene…** to do both at once.",
+    ],
+  };
+
+  let helpSeq = 0;
+
+  function HelpButton({ title }) {
+    const content = HELP[title];
+    const [id] = useState(() => "wb-help-" + ++helpSeq);
+    if (!content) return null;
+    const { OverlayTrigger, Popover } = Bootstrap;
+    const body = content.map((block, i) =>
+      Array.isArray(block)
+        ? h("ul", { key: i }, block.map((li, j) => h("li", { key: j }, renderInline(li, id + "-" + i + "-" + j))))
+        : h("p", { key: i }, renderInline(block, id + "-" + i))
+    );
+    const popover = h(
+      Popover,
+      { id, className: "wb-help-popover" },
+      // Title inside the body: the body always gets a readable text colour.
+      h(Popover.Content, null, h("div", { className: "wb-help-title" }, title), body)
+    );
+    return h(
+      OverlayTrigger,
+      { trigger: "click", placement: "auto", rootClose: true, overlay: popover },
+      h("button", { type: "button", className: "wb-help-btn", "aria-label": "What is " + title + "?" }, "?")
+    );
+  }
+
   function SettingRow({ title, value, description, children }) {
     return h(
       "div",
@@ -1856,7 +1943,7 @@
       h(
         "div",
         null,
-        h("h3", null, title),
+        h("h3", null, title, h(HelpButton, { title })),
         value ? h("div", { className: "value wb-setting-value" }, value) : null,
         description ? h("div", { className: "sub-heading" }, description) : null
       ),
