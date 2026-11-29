@@ -2,6 +2,11 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.9.2 — 2026-11-29
+
+- Card badge **Position** now defaults to **Next to the title** (the old "On the age line"). If you picked **By the counters** yourself, that choice is kept.
+- **By the counters**: the badge stays on the same row even when a card has three counters, instead of dropping onto a row of its own.
+
 ## 0.9.1 — 2026-11-29
 
 - Card badges moved off the picture into the card's text area, with a **Position** setting: **By the counters** (default, next to the scene/movie/tag counters) or **On the age line**. Cards without an age or counters still get their badge.

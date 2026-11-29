@@ -96,7 +96,7 @@
             .map((r) => ({ tag: String(r.tag).trim(), endpoint: String(r.endpoint).trim() }))
         : [],
       cardBadges: { performer: !!raw.cardBadgesPerformers, studio: !!raw.cardBadgesStudios },
-      cardBadgePosition: raw.cardBadgePosition === "details" ? "details" : "counters",
+      cardBadgePosition: raw.cardBadgePosition === "counters" ? "counters" : "details",
       disabled: {
         performer: !!raw.disablePerformers,
         studio: !!raw.disableStudios,
@@ -2043,7 +2043,7 @@
         "**Red**: in Whisparr but not monitored.",
         "No badge: Whisparr doesn't have it, or the item has no Stash ID from Whisparr's stash-box.",
       ],
-      "**Position**: **By the counters** puts it at the right end of the row with the scene, movie and tag counters (the same place on every card). **On the age line** puts it at the right end of the first line under the name: the age on performer cards, the parent studio on studio cards. Cards without an age or counters still get the badge, on a line of its own.",
+      "**Position**: **Next to the title** (default) puts it at the right end of the line under the name: the age on performer cards, the parent studio on studio cards. Cards without an age still get it there. **By the counters** puts it in the row with the scene, movie and tag counters; the counters are tightened a little to keep it on the same row.",
       "It's light on purpose: all the cards on screen are checked in **one** request, answers are reused for 2 minutes, and if Whisparr is slow or offline the badges simply don't show and the plugin stops asking for 3 minutes. Stash itself is never held up.",
     ],
     "Show on": [
@@ -2847,11 +2847,11 @@
             size: "sm",
             className: "wb-inline-select wb-badge-position",
             "aria-label": "Card badge position",
-            value: raw.cardBadgePosition === "details" ? "details" : "counters",
+            value: raw.cardBadgePosition === "counters" ? "counters" : "details",
             onChange: (e) => save({ cardBadgePosition: e.target.value }),
           },
-          h("option", { value: "counters" }, "By the counters"),
-          h("option", { value: "details" }, "On the age line")
+          h("option", { value: "details" }, "Next to the title"),
+          h("option", { value: "counters" }, "By the counters")
         )
       ),
       h(

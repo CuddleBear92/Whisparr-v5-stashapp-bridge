@@ -572,10 +572,22 @@
 /* Inside Stash's counter group: centred like the counters */
 .card-popovers > .wb-card-badge {
   align-self: center;
-  margin: 0 0.25rem;
+  margin: 0 0.15rem;
 }
 
-/* Narrow cards: let the badge drop under the counters instead of squeezing them */
+/* Keep the badge on the counters' row: no wrapping, slightly tighter counters */
 .card-popovers:has(> .wb-card-badge) {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.card-popovers:has(> .wb-card-badge) > .btn {
+  min-width: 0;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
+.card-popovers > .wb-card-badge.wb-watch {
+  gap: 0.25rem;
+  padding: 0 0.4rem 0 0.35rem;
+  white-space: nowrap;
 }

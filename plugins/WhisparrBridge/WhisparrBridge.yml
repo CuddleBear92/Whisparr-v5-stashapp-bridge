@@ -1,6 +1,6 @@
 name: Whisparr Bridge
 description: Shows and manages performers, studios and scenes in Whisparr v5 from their Stash pages.
-version: 0.9.1
+version: 0.9.2
 url: https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge
 
 ui:
@@ -155,7 +155,7 @@ settings:
     type: BOOLEAN
   cardBadgePosition:
     displayName: Card badge position
-    description: "counters (next to the scene/movie/tag counters) or details (end of the age line)"
+    description: "details (next to the title, default) or counters (in the scene/movie/tag counter row)"
     type: STRING
   onSceneDelete:
     displayName: When a scene is deleted in Stash
