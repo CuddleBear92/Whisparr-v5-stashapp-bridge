@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.8.2 — 2026-11-29
+
+- Fix: **What's new** showed "Could not load the changelog (HTTP 404)", and the scene tab's **Last import attempt** never appeared. Stash couldn't find the plugin's files because of how their folders were declared.
+
 ## 0.8.1 — 2026-11-29
 
 - **What's new** in the plugin settings: the installed version and this changelog, shipped with the plugin.
