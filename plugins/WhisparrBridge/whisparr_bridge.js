@@ -1936,17 +1936,18 @@
     );
   }
 
-  function SettingRow({ title, value, description, children }) {
+  function SettingRow({ title, value, description, icon, children }) {
+    const text = h(
+      "div",
+      null,
+      h("h3", null, title, h(HelpButton, { title })),
+      value ? h("div", { className: "value wb-setting-value" }, value) : null,
+      description ? h("div", { className: "sub-heading" }, description) : null
+    );
     return h(
       "div",
       { className: "setting wb-setting" },
-      h(
-        "div",
-        null,
-        h("h3", null, title, h(HelpButton, { title })),
-        value ? h("div", { className: "value wb-setting-value" }, value) : null,
-        description ? h("div", { className: "sub-heading" }, description) : null
-      ),
+      icon ? h("div", { className: "wb-setting-with-icon" }, icon, text) : text,
       h("div", { className: "wb-setting-controls" }, children)
     );
   }
@@ -2633,6 +2634,13 @@
           title: "Version",
           value: version ? "Whisparr Bridge " + version : null,
           description: "What changed in each version.",
+          icon: h("img", {
+            className: "wb-logo",
+            src: "/plugin/" + PLUGIN_ID + "/assets/docs/logo.svg",
+            alt: "",
+            width: 56,
+            height: 56,
+          }),
         },
         h(Button, { variant: "secondary", size: "sm", onClick: () => setModal("changelog") }, "What's new")
       ),

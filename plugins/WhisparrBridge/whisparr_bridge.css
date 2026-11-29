@@ -499,3 +499,15 @@
   font-weight: 700;
   margin-bottom: 0.4rem;
 }
+
+.wb-setting-with-icon {
+  align-items: center;
+  display: flex;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.wb-logo {
+  border-radius: 12px;
+  flex: 0 0 auto;
+}

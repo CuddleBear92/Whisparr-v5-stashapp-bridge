@@ -1,25 +1,38 @@
-# Whisparr v5 ⇄ Stash bridge
+<p align="center">
+  <img src="assets/logo-256.png" alt="Whisparr Bridge logo: the Whisparr badge in the Stash box" width="160" height="160">
+</p>
 
-[![Version](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FCuddleBear92%2FWhisparr-v5-stashapp-bridge%2Fmain%2Fplugins%2FWhisparrBridge%2FWhisparrBridge.yml&query=%24.version&label=version&color=7c3aed)](plugins/WhisparrBridge/docs/CHANGELOG.md)
-[![Publish](https://img.shields.io/github/actions/workflow/status/CuddleBear92/Whisparr-v5-stashapp-bridge/publish.yml?branch=main&label=publish)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/actions/workflows/publish.yml)
-[![Last commit](https://img.shields.io/github/last-commit/CuddleBear92/Whisparr-v5-stashapp-bridge?label=updated)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/commits/main)
-[![Stars](https://img.shields.io/github/stars/CuddleBear92/Whisparr-v5-stashapp-bridge?style=flat)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/stargazers)
-[![Issues](https://img.shields.io/github/issues/CuddleBear92/Whisparr-v5-stashapp-bridge)](https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/issues)
+<h1 align="center">Whisparr v5 ⇄ Stash bridge</h1>
 
-[![Stash plugin](https://img.shields.io/badge/Stash-plugin-1f6feb)](https://github.com/stashapp/stash)
-[![Whisparr v5](https://img.shields.io/badge/Whisparr-v5-e44c65)](https://github.com/Whisparr/whisparr-next)
-[![JavaScript](https://img.shields.io/badge/JavaScript-UI-F7DF1E?logo=javascript&logoColor=black)](plugins/WhisparrBridge/whisparr_bridge.js)
-[![Python](https://img.shields.io/badge/Python-3%20%28stdlib%20only%29-3776AB?logo=python&logoColor=white)](plugins/WhisparrBridge/)
-[![React](https://img.shields.io/badge/React-Stash%20plugin%20API-61DAFB?logo=react&logoColor=black)](https://docs.stashapp.cc/)
+<p align="center">
+  <a href="plugins/WhisparrBridge/docs/CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2FCuddleBear92%2FWhisparr-v5-stashapp-bridge%2Fmain%2Fplugins%2FWhisparrBridge%2FWhisparrBridge.yml&query=%24.version&label=version&color=7c3aed"></a>
+  <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/actions/workflows/publish.yml"><img alt="Publish" src="https://img.shields.io/github/actions/workflow/status/CuddleBear92/Whisparr-v5-stashapp-bridge/publish.yml?branch=main&label=publish"></a>
+  <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/CuddleBear92/Whisparr-v5-stashapp-bridge?label=updated"></a>
+  <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/CuddleBear92/Whisparr-v5-stashapp-bridge?style=flat"></a>
+  <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/issues"><img alt="Issues" src="https://img.shields.io/github/issues/CuddleBear92/Whisparr-v5-stashapp-bridge"></a>
+</p>
 
-A [Stash](https://github.com/stashapp/stash) plugin that shows what your
-[Whisparr v5](https://github.com/Whisparr/whisparr-next) server knows about a
-performer, studio or scene, and lets you manage it from that Stash page.
+<p align="center">
+  <a href="https://github.com/stashapp/stash"><img alt="Stash plugin" src="https://img.shields.io/badge/Stash-plugin-1f6feb"></a>
+  <a href="https://github.com/Whisparr/whisparr-next"><img alt="Whisparr v5" src="https://img.shields.io/badge/Whisparr-v5-e44c65"></a>
+  <a href="plugins/WhisparrBridge/whisparr_bridge.js"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-UI-F7DF1E?logo=javascript&logoColor=black"></a>
+  <a href="plugins/WhisparrBridge/"><img alt="Python" src="https://img.shields.io/badge/Python-3%20%28stdlib%20only%29-3776AB?logo=python&logoColor=white"></a>
+  <a href="https://docs.stashapp.cc/"><img alt="React" src="https://img.shields.io/badge/React-Stash%20plugin%20API-61DAFB?logo=react&logoColor=black"></a>
+</p>
+
+<p align="center">
+  A <a href="https://github.com/stashapp/stash">Stash</a> plugin that shows what your
+  <a href="https://github.com/Whisparr/whisparr-next">Whisparr v5</a> server knows about a
+  performer, studio or scene, and lets you manage it from that Stash page.
+</p>
 
 > Built for **Whisparr v5** (`/api/v5`) only. Whisparr v2/v3 use a different API and won't work.
 
 **[Changelog](plugins/WhisparrBridge/docs/CHANGELOG.md)**: also shown in Stash under
 Settings › Plugins › Whisparr Bridge › Version › What's new.
+
+<sub>The logo combines the [Stash](https://github.com/stashapp/stash) and
+[Whisparr](https://github.com/Whisparr/whisparr-next) logos, which belong to their projects.</sub>
 
 ## What it does
 

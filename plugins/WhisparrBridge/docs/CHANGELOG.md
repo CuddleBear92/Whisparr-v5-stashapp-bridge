@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.8.4 — 2026-11-29
+
+- New logo: the Whisparr badge overflowing out of the Stash box. Shown in the plugin settings and the README.
+
 ## 0.8.3 — 2026-11-29
 
 - **?** help buttons on every row of the plugin settings, explaining each feature in plain words.
