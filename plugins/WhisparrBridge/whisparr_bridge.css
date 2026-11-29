@@ -523,3 +523,20 @@
   border-radius: 6px;
   flex: 0 0 auto;
 }
+
+/* Watch counter + light on performer and studio cards (below the favourite heart) */
+.wb-card-badge {
+  backdrop-filter: blur(2px);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  position: absolute;
+  right: 6px;
+  top: 3rem;
+  z-index: 2;
+}
+
+.wb-card-badge.wb-watch-green,
+.wb-card-badge.wb-watch-yellow,
+.wb-card-badge.wb-watch-red {
+  background: rgba(16, 18, 22, 0.82);
+}

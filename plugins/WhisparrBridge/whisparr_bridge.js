@@ -95,6 +95,7 @@
             .filter((r) => r.enabled !== false && String(r.tag || "").trim() && String(r.endpoint || "").trim())
             .map((r) => ({ tag: String(r.tag).trim(), endpoint: String(r.endpoint).trim() }))
         : [],
+      cardBadges: { performer: !!raw.cardBadgesPerformers, studio: !!raw.cardBadgesStudios },
       disabled: {
         performer: !!raw.disablePerformers,
         studio: !!raw.disableStudios,
@@ -184,7 +185,7 @@
     return "Whisparr answered with HTTP " + status;
   }
 
-  async function whisparr(settings, method, path, body) {
+  async function whisparr(settings, method, path, body, opts) {
     const data = await stashGql(
       "mutation ($plugin_id: ID!, $args: Map) { runPluginOperation(plugin_id: $plugin_id, args: $args) }",
       {
@@ -195,6 +196,7 @@
           method,
           path: API + path,
           body: body === undefined ? "" : JSON.stringify(body),
+          timeout: (opts && opts.timeout) || 30,
         },
       }
     );
@@ -1829,6 +1831,125 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Card badges: the watch counter and light on performer and studio cards
+  // ---------------------------------------------------------------------------
+  //
+  // Kept light: every card on screen is collected and Whisparr is asked about all
+  // of them in one request (per kind), with a short time limit. Answers are kept
+  // for a couple of minutes, and if Whisparr can't be reached the cards stop asking
+  // for a while, so a down Whisparr never slows Stash's lists.
+
+  const CARD_TTL = 2 * 60 * 1000;
+  const CARD_OFFLINE_PAUSE = 3 * 60 * 1000;
+  const CARD_TIMEOUT = 5;
+  const cardCache = { performer: new Map(), studio: new Map() }; // stash id -> {item, at}
+  const cardPending = { performer: new Set(), studio: new Set() };
+  const cardListeners = new Set();
+  let cardOfflineUntil = 0;
+  let cardTimer = null;
+
+  function cardFresh(kind, id) {
+    const hit = cardCache[kind].get(id.toLowerCase());
+    return hit && Date.now() - hit.at < CARD_TTL ? hit : null;
+  }
+
+  function requestCardStatus(kind, ids) {
+    let added = false;
+    for (const id of ids) {
+      if (!cardFresh(kind, id)) {
+        cardPending[kind].add(id.toLowerCase());
+        added = true;
+      }
+    }
+    if (added && !cardTimer) cardTimer = setTimeout(flushCardStatus, 60); // gather the whole page first
+  }
+
+  async function flushCardStatus() {
+    cardTimer = null;
+    if (Date.now() < cardOfflineUntil) {
+      cardPending.performer.clear();
+      cardPending.studio.clear();
+      return;
+    }
+    let settings;
+    let meta = null;
+    try {
+      settings = await loadSettings();
+      meta = await loadMeta(settings).catch(() => null);
+    } catch (e) {
+      return;
+    }
+    for (const kind of ["performer", "studio"]) {
+      const ids = Array.from(cardPending[kind]);
+      cardPending[kind].clear();
+      if (!ids.length) continue;
+      try {
+        const items = await whisparr(settings, "POST", KINDS[kind].resource + "/list", ids, { timeout: CARD_TIMEOUT });
+        const byId = new Map((items || []).map((it) => [String(it.foreignId || "").toLowerCase(), it]));
+        const now = Date.now();
+        for (const id of ids) cardCache[kind].set(id, { item: byId.get(id) || null, meta, at: now });
+      } catch (err) {
+        cardOfflineUntil = Date.now() + CARD_OFFLINE_PAUSE;
+        console.info("[WhisparrBridge] card badges paused for 3 minutes: " + err.message);
+        break;
+      }
+    }
+    cardListeners.forEach((fn) => fn());
+  }
+
+  function CardBadge({ kind, entity }) {
+    const [settings, setSettings] = useState(null);
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      let cancelled = false;
+      loadSettings().then((s) => !cancelled && setSettings(s), () => {});
+      const fn = () => setTick((n) => n + 1);
+      cardListeners.add(fn);
+      return () => {
+        cancelled = true;
+        cardListeners.delete(fn);
+      };
+    }, []);
+    const ids = settings && settings.cardBadges[kind] && settings.baseUrl && settings.apiKey ? findStashIds(entity, settings.box) : [];
+    const key = ids.join(",");
+    useEffect(() => {
+      if (ids.length) requestCardStatus(kind, ids);
+    }, [key, kind]);
+    if (!ids.length) return null;
+
+    // With several IDs, show the one Whisparr monitors (else any it has).
+    const hits = ids.map((id) => cardFresh(kind, id)).filter((x) => x && x.item && KINDS[kind].exists(x.item));
+    const hit = hits.find((x) => x.item.monitored) || hits[0];
+    if (!hit) return null; // not in Whisparr, not loaded yet, or Whisparr unreachable
+    const st = watchStatus(settings, hit.meta, hit.item);
+    return h(
+      "span",
+      {
+        className: "wb-watch wb-watch-" + st.level + " wb-card-badge",
+        title: "Whisparr\n" + st.title,
+        "aria-label":
+          "Whisparr: " + st.on + " of " + st.total + " watch settings on, " +
+          { red: "not monitored", green: "all as wanted", yellow: "differs from the preset" }[st.level],
+      },
+      h("span", { className: "wb-dot", "aria-hidden": true }),
+      st.on + "/" + st.total
+    );
+  }
+
+  afterPatch("PerformerCard.Overlays", function (props, result) {
+    if (!props || !props.performer) return result;
+    return h(Fragment, null, result, h(CardBadge, { key: "wb-card", kind: "performer", entity: props.performer }));
+  });
+
+  // StudioCard has no overlay slot of its own: add the badge to the overlays of the card it returns.
+  afterPatch("StudioCard", function (props, result) {
+    if (!props || !props.studio || !React.isValidElement(result)) return result;
+    return React.cloneElement(result, {
+      overlays: h(Fragment, null, result.props.overlays, h(CardBadge, { key: "wb-card", kind: "studio", entity: props.studio })),
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // Settings page (replaces Stash's list of fields for this plugin)
   // ---------------------------------------------------------------------------
   //
@@ -1866,6 +1987,16 @@
         "**Link URL**: only needed if your browser reaches Whisparr at a different address, for the **Open in Whisparr** links.",
       ],
       "Press **Test connection** to check it before saving.",
+    ],
+    "Card badges": [
+      "Shows the same watch counter and light as the Whisparr panel (e.g. 3/4 with a green light) on performer and studio cards in Stash's lists, so you can see at a glance what Whisparr follows.",
+      [
+        "**Green**: matches your preset (or, without a preset, everything is on).",
+        "**Yellow**: monitored, but something differs. Hover the badge to see what.",
+        "**Red**: in Whisparr but not monitored.",
+        "No badge: Whisparr doesn't have it, or the item has no Stash ID from Whisparr's stash-box.",
+      ],
+      "It's light on purpose: all the cards on screen are checked in **one** request, answers are reused for 2 minutes, and if Whisparr is slow or offline the badges simply don't show and the plugin stops asking for 3 minutes. Stash itself is never held up.",
     ],
     "Show on": [
       "Choose which Stash pages get the Whisparr panel: performer pages, studio pages, and a Whisparr tab on scene pages.",
@@ -2655,6 +2786,12 @@
         switchFor("wb-show-performer", "Performers", !raw.disablePerformers, (v) => save({ disablePerformers: !v })),
         switchFor("wb-show-studio", "Studios", !raw.disableStudios, (v) => save({ disableStudios: !v })),
         switchFor("wb-show-scene", "Scenes", !raw.disableScenes, (v) => save({ disableScenes: !v }))
+      ),
+      h(
+        SettingRow,
+        { title: "Card badges", description: "Whisparr's watch counter and light on performer and studio cards in Stash's lists." },
+        switchFor("wb-badge-performer", "Performers", !!raw.cardBadgesPerformers, (v) => save({ cardBadgesPerformers: v })),
+        switchFor("wb-badge-studio", "Studios", !!raw.cardBadgesStudios, (v) => save({ cardBadgesStudios: v }))
       ),
       h(
         SettingRow,

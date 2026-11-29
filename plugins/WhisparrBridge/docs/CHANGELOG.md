@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.9.0 — 2026-11-29
+
+- **Card badges**: the watch counter and coloured light on performer and studio cards in Stash's lists (off by default; Settings › Card badges). All cards on screen are checked in one request, answers are reused for 2 minutes, and nothing is shown or retried for 3 minutes if Whisparr is offline.
+
 ## 0.8.5 — 2026-11-29
 
 - The logo now also shows next to the plugin's name in Stash's plugin list, before it's expanded.

@@ -1,6 +1,6 @@
 name: Whisparr Bridge
 description: Shows and manages performers, studios and scenes in Whisparr v5 from their Stash pages.
-version: 0.8.5
+version: 0.9.0
 url: https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge
 
 ui:
@@ -144,6 +144,14 @@ settings:
     type: BOOLEAN
   importRescan:
     displayName: Scan in Stash after import
+    type: BOOLEAN
+  cardBadgesPerformers:
+    displayName: Card badges on performer cards
+    description: Whisparr's watch counter and light on performer cards in Stash's lists.
+    type: BOOLEAN
+  cardBadgesStudios:
+    displayName: Card badges on studio cards
+    description: Whisparr's watch counter and light on studio cards in Stash's lists.
     type: BOOLEAN
   onSceneDelete:
     displayName: When a scene is deleted in Stash
