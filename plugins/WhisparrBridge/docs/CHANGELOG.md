@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.9.4 — 2026-11-29
+
+- Import window: **Import only from these folders** and **Path mappings** are now lists of rows instead of text boxes. **Browse…** opens a folder browser with the folders Stash can see (the same listing as Stash's Add directory), so the Stash side is picked rather than typed. The Whisparr side of a mapping stays a text box and suggests Whisparr's root folders. **+ Add folder** and **+ Add mapping** add rows; × removes one. Saved settings are unchanged, so existing mappings show up as rows.
+
 ## 0.9.3 — 2026-11-29
 
 - **Import tagged scenes** now only moves files from the folders you list under **Import only from these folders** (Settings › Import tagged scenes › Edit), usually Whisparr's download folder. Files anywhere else, and files already in Whisparr's root folder, are never moved, even when tagged. **If you use imports, add your download folder there**: with no folders listed, nothing is imported.

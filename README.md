@@ -194,7 +194,7 @@ rename the tag in the settings, the old tag is left as it is.
 
 Turn on **Import tagged scenes** in the plugin settings and, under its **Edit**
 button, list the folders files may be imported from in **Import only from these
-folders** (as Stash sees them; usually Whisparr's download folder, e.g.
+folders** (**+ Add folder** opens a browser of the folders Stash can see; usually Whisparr's download folder, e.g.
 `/H/whisparr - download`). Only files in those folders are ever moved. Files
 anywhere else, and files already in one of Whisparr's root folders, are left
 alone even when you tag them. With no folders listed, nothing is imported.
@@ -206,8 +206,9 @@ yet, a background job (visible in Stash's job queue):
 1. adds the scene to Whisparr if needed (root folder/profile from the settings
    window) and monitors it, if that's on;
 2. finds the file as Whisparr sees it: first your **path mappings** (Import
-   tagged scenes › Edit › Path mappings, `Stash path => Whisparr path` per line;
-   one line for the download folder is enough), then the file's own download in
+   tagged scenes › Edit › Path mappings: one row per folder, the Stash side
+   picked with **Browse…**, the Whisparr side typed; one for the download
+   folder is enough), then the file's own download in
    Activity › Queue (Whisparr lists that download's files itself; the name must
    match exactly), then the same path as Stash;
 3. checks the file with Whisparr's manual import for that scene, and stops with

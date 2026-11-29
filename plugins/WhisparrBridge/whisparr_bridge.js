@@ -2563,10 +2563,206 @@
     );
   }
 
+  // ---- Folder browser: Stash's own directory listing (the same one as Settings > Library > Add directory)
+
+  const DIRECTORY_QUERY = "query ($path: String) { directory(path: $path) { path parent directories } }";
+  let librariesPromise = null;
+  function stashLibraries() {
+    if (!librariesPromise) {
+      librariesPromise = stashGql("query { configuration { general { stashes { path } } } }")
+        .then((d) => ((d.configuration.general || {}).stashes || []).map((s) => s.path).filter(Boolean))
+        .catch(() => {
+          librariesPromise = null;
+          return [];
+        });
+    }
+    return librariesPromise;
+  }
+
+  function baseName(path) {
+    const parts = String(path || "").replace(/[\\/]+$/, "").split(/[\\/]/);
+    return parts[parts.length - 1] || path;
+  }
+
+  function FolderBrowser({ start, onPick, onCancel }) {
+    const [path, setPathState] = useState(start || "");
+    const [typed, setTyped] = useState(false);
+    // Clicks list a folder straight away; typing waits for a pause.
+    const setPath = (p, fromTyping) => {
+      setTyped(!!fromTyping);
+      setPathState(p);
+    };
+    const [listing, setListing] = useState(null);
+    const [error, setError] = useState(null);
+    const [libraries, setLibraries] = useState([]);
+    // Without a starting folder, open at the first Stash library (once that's known).
+    const [ready, setReady] = useState(!!start);
+    useEffect(() => {
+      let live = true;
+      stashLibraries().then((libs) => {
+        if (!live) return;
+        setLibraries(libs);
+        if (!start && libs.length) setPath(libs[0]);
+        setReady(true);
+      });
+      return () => {
+        live = false;
+      };
+    }, []);
+    useEffect(() => {
+      if (!ready) return undefined;
+      let live = true;
+      const timer = setTimeout(() => {
+        stashGql(DIRECTORY_QUERY, { path: path || null }).then(
+          (d) => {
+            if (!live) return;
+            setListing(d.directory);
+            setError(null);
+          },
+          (err) => {
+            if (!live) return;
+            setListing(null);
+            setError(err.message);
+          }
+        );
+      }, typed ? 250 : 0);
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    }, [path, ready]);
+    const current = (listing && listing.path) || path;
+    return h(
+      "div",
+      { className: "wb-browser" },
+      h(Form.Control, {
+        size: "sm",
+        value: path,
+        "aria-label": "Folder path",
+        placeholder: "Type a path or pick a folder below",
+        onChange: (e) => setPath(e.target.value, true),
+      }),
+      libraries.length
+        ? h(
+            "div",
+            { className: "wb-browser-libs" },
+            h("span", { className: "text-muted" }, "Stash libraries:"),
+            libraries.map((lib) => h(Button, { key: lib, variant: "link", size: "sm", onClick: () => setPath(lib) }, lib))
+          )
+        : null,
+      error ? h("div", { className: "wb-error" }, error) : null,
+      h(
+        "ul",
+        { className: "wb-browser-list", "aria-label": "Folders" },
+        listing && listing.parent
+          ? h("li", null, h("button", { type: "button", onClick: () => setPath(listing.parent) }, "\u2191 Up"))
+          : null,
+        ((listing && listing.directories) || []).map((dir) =>
+          h("li", { key: dir }, h("button", { type: "button", title: dir, onClick: () => setPath(dir) }, "\ud83d\udcc1 " + baseName(dir)))
+        ),
+        listing && !(listing.directories || []).length ? h("li", { className: "text-muted wb-browser-empty" }, "No folders in here") : null
+      ),
+      h(
+        "div",
+        { className: "wb-browser-actions" },
+        h(Button, { variant: "secondary", size: "sm", onClick: onCancel }, "Cancel"),
+        h(Button, { variant: "primary", size: "sm", disabled: !current || !!error, onClick: () => onPick(current) }, "Use " + (current ? "\u201c" + baseName(current) + "\u201d" : "this folder"))
+      )
+    );
+  }
+
+  function parseMappingRows(text) {
+    return String(text || "")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => {
+        const i = l.indexOf("=>");
+        return i < 0 ? { stash: l, whisparr: "" } : { stash: l.slice(0, i).trim(), whisparr: l.slice(i + 2).trim() };
+      });
+  }
+
+  // Import folders: one Stash folder per row, picked with Stash's folder browser.
+  function FolderList({ rows, onChange }) {
+    const [browsing, setBrowsing] = useState(null); // row index, or "new"
+    const update = (i, value) => onChange(rows.map((r, k) => (k === i ? value : r)));
+    return h(
+      "div",
+      { className: "wb-path-list" },
+      rows.map((row, i) =>
+        h(
+          Fragment,
+          { key: i },
+          h(
+            "div",
+            { className: "wb-path-row wb-folder-row" },
+            h(Form.Control, { size: "sm", value: row, "aria-label": "Import folder " + (i + 1), onChange: (e) => update(i, e.target.value) }),
+            h(Button, { variant: "secondary", size: "sm", onClick: () => setBrowsing(browsing === i ? null : i) }, "Browse\u2026"),
+            h(Button, { variant: "outline-danger", size: "sm", title: "Remove", "aria-label": "Remove import folder " + (i + 1), onClick: () => onChange(rows.filter((_, k) => k !== i)) }, "\u00d7")
+          ),
+          browsing === i
+            ? h(FolderBrowser, { start: row, onCancel: () => setBrowsing(null), onPick: (p) => (update(i, p), setBrowsing(null)) })
+            : null
+        )
+      ),
+      browsing === "new"
+        ? h(FolderBrowser, { start: "", onCancel: () => setBrowsing(null), onPick: (p) => (onChange(rows.concat(p)), setBrowsing(null)) })
+        : h(Button, { variant: "secondary", size: "sm", className: "wb-path-add", onClick: () => setBrowsing("new") }, "+ Add folder")
+    );
+  }
+
+  // Path mappings: Stash folder (picked) => Whisparr path (typed; Whisparr's root folders suggested).
+  function MappingList({ rows, onChange, suggestions }) {
+    const [browsing, setBrowsing] = useState(null);
+    const listId = useFieldId("whisparr-paths");
+    const update = (i, patch) => onChange(rows.map((r, k) => (k === i ? Object.assign({}, r, patch) : r)));
+    return h(
+      "div",
+      { className: "wb-path-list" },
+      rows.length
+        ? h("div", { className: "wb-path-row wb-mapping-row wb-mapping-head", "aria-hidden": true }, h("span", null, "Stash sees it as"), h("span"), h("span"), h("span", null, "Whisparr sees it as"), h("span"))
+        : null,
+      rows.map((row, i) =>
+        h(
+          Fragment,
+          { key: i },
+          h(
+            "div",
+            { className: "wb-path-row wb-mapping-row" },
+            h(Form.Control, {
+              size: "sm",
+              value: row.stash,
+              "aria-label": "Stash path " + (i + 1),
+              isInvalid: !row.stash && !!row.whisparr,
+              onChange: (e) => update(i, { stash: e.target.value }),
+            }),
+            h(Button, { variant: "secondary", size: "sm", onClick: () => setBrowsing(browsing === i ? null : i) }, "Browse\u2026"),
+            h("span", { className: "wb-mapping-arrow" }, "\u21d2"),
+            h(Form.Control, {
+              size: "sm",
+              value: row.whisparr,
+              list: listId,
+              "aria-label": "Whisparr path " + (i + 1),
+              placeholder: "/path/in/whisparr",
+              isInvalid: !!row.stash && !row.whisparr,
+              onChange: (e) => update(i, { whisparr: e.target.value }),
+            }),
+            h(Button, { variant: "outline-danger", size: "sm", title: "Remove", "aria-label": "Remove mapping " + (i + 1), onClick: () => onChange(rows.filter((_, k) => k !== i)) }, "\u00d7")
+          ),
+          browsing === i
+            ? h(FolderBrowser, { start: row.stash, onCancel: () => setBrowsing(null), onPick: (p) => (update(i, { stash: p }), setBrowsing(null)) })
+            : null
+        )
+      ),
+      h("datalist", { id: listId }, (suggestions || []).map((s) => h("option", { key: s, value: s }))),
+      h(Button, { variant: "secondary", size: "sm", className: "wb-path-add", onClick: () => onChange(rows.concat({ stash: "", whisparr: "" })) }, "+ Add mapping")
+    );
+  }
+
   function ImportModal({ raw, show, onHide, onSave }) {
     const initial = () => ({
-      importFolders: String(raw.importFolders || ""),
-      importPathMappings: String(raw.importPathMappings || ""),
+      importFolders: String(raw.importFolders || "").split("\n").map((l) => l.trim()).filter(Boolean),
+      importPathMappings: parseMappingRows(raw.importPathMappings),
       importRootFolder: String(raw.importRootFolder || ""),
       importQualityProfileId: Number(raw.importQualityProfileId) || 0,
       importMonitor: raw.importMonitor !== false,
@@ -2588,18 +2784,17 @@
       loadMeta(s).then(setMeta, (err) => setMetaError(err.message));
     }, [show]);
 
-    const badLines = form.importPathMappings
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l && !/^.+=>.+$/.test(l));
+    const folders = form.importFolders.map((l) => l.trim()).filter(Boolean);
+    const mappings = form.importPathMappings.map((r) => ({ stash: r.stash.trim(), whisparr: r.whisparr.trim() })).filter((r) => r.stash || r.whisparr);
+    const badLines = mappings.filter((r) => !r.stash || !r.whisparr);
 
     async function save() {
       if (badLines.length) return;
       setSaving(true);
       try {
         await onSave({
-          importFolders: form.importFolders.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"),
-          importPathMappings: form.importPathMappings.trim(),
+          importFolders: folders.join("\n"),
+          importPathMappings: mappings.map((r) => r.stash + " => " + r.whisparr).join("\n"),
           importRootFolder: form.importRootFolder,
           importQualityProfileId: Number(form.importQualityProfileId) || 0,
           importMonitor: form.importMonitor,
@@ -2621,42 +2816,32 @@
       ),
       h(
         Form.Group,
-        { controlId: "wb-set-import-folders" },
-        h(Form.Label, null, "Import only from these folders"),
-        h(Form.Control, {
-          as: "textarea",
-          rows: 2,
-          value: form.importFolders,
-          isInvalid: !form.importFolders.trim(),
-          placeholder: "/H/whisparr - download",
-          onChange: (e) => set({ importFolders: e.target.value }),
-        }),
+        { role: "group", "aria-labelledby": "wb-import-folders-label" },
+        h(Form.Label, { as: "div", id: "wb-import-folders-label" }, "Import only from these folders"),
+        h(FolderList, { rows: form.importFolders, onChange: (rows) => set({ importFolders: rows }) }),
         h(
           Form.Text,
-          { className: form.importFolders.trim() ? "text-muted" : "text-danger" },
-          form.importFolders.trim()
-            ? "One folder per line, as Stash sees it. Only files in these folders are moved into Whisparr. Files anywhere else, and files already in Whisparr's root folder, are never touched."
-            : "Nothing is imported until you add a folder: one per line, as Stash sees it, usually Whisparr's download folder (the one Activity > Queue downloads into)."
+          { className: folders.length ? "text-muted" : "text-danger" },
+          folders.length
+            ? "Folders as Stash sees them. Only files in these folders are moved into Whisparr. Files anywhere else, and files already in Whisparr's root folder, are never touched."
+            : "Nothing is imported until you add a folder, usually Whisparr's download folder (the one Activity > Queue downloads into)."
         )
       ),
       h(
         Form.Group,
-        { controlId: "wb-set-mappings" },
-        h(Form.Label, null, "Path mappings (optional)"),
-        h(Form.Control, {
-          as: "textarea",
-          rows: 3,
-          value: form.importPathMappings,
-          isInvalid: badLines.length > 0,
-          placeholder: "/data/downloads => /downloads\n/media/whisparr => /synology/whisparr",
-          onChange: (e) => set({ importPathMappings: e.target.value }),
+        { role: "group", "aria-labelledby": "wb-mappings-label" },
+        h(Form.Label, { as: "div", id: "wb-mappings-label" }, "Path mappings (optional)"),
+        h(MappingList, {
+          rows: form.importPathMappings,
+          onChange: (rows) => set({ importPathMappings: rows }),
+          suggestions: meta ? meta.rootFolders.map((r) => r.path) : [],
         }),
         h(
           Form.Text,
           { className: badLines.length ? "text-danger" : "text-muted" },
           badLines.length
-            ? "Each line needs the form  Stash path => Whisparr path  (\"" + badLines[0] + "\")"
-            : "Usually not needed: the plugin finds files through Whisparr's download folder (Activity > Queue) and matches Whisparr's root folder to a Stash library by folder name. Add one per line (Stash path => Whisparr path) only if an import says Whisparr can't see the file or no Stash scan was started."
+            ? "Each mapping needs both paths: the folder as Stash sees it and as Whisparr sees it."
+            : "For folders Stash and Whisparr see under different paths, e.g. different Docker mounts. Usually not needed: the plugin also finds files through Whisparr's queue and matches Whisparr's root folder to a Stash library by folder name."
         )
       ),
       metaError ? h("div", { className: "wb-warning" }, metaError) : null,
