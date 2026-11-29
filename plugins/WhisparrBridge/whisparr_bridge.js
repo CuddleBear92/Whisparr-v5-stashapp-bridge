@@ -2737,6 +2737,33 @@
     );
   }
 
+  // The logo in front of the plugin's name in Stash's plugin list (visible while
+  // collapsed). Stash builds that heading as "<name> (<version>)".
+  const PLUGIN_NAME = "Whisparr Bridge"; // the name: in WhisparrBridge.yml
+  PluginApi.patch.before("SettingGroup", function () {
+    const args = Array.prototype.slice.call(arguments);
+    const props = args[0];
+    const heading = props && props.settingProps && props.settingProps.heading;
+    if (typeof heading !== "string" || !heading.startsWith(PLUGIN_NAME + " (")) return args;
+    args[0] = Object.assign({}, props, {
+      settingProps: Object.assign({}, props.settingProps, {
+        heading: h(
+          "span",
+          { className: "wb-list-heading" },
+          h("img", {
+            className: "wb-list-logo",
+            src: "/plugin/" + PLUGIN_ID + "/assets/docs/logo.svg",
+            alt: "",
+            width: 28,
+            height: 28,
+          }),
+          heading
+        ),
+      }),
+    });
+    return args;
+  });
+
   // "instead" patches get the component's arguments followed by the next render function.
   PluginApi.patch.instead("PluginSettings", function () {
     const args = Array.prototype.slice.call(arguments);

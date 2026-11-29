@@ -10,6 +10,7 @@
   <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/CuddleBear92/Whisparr-v5-stashapp-bridge?label=updated"></a>
   <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/CuddleBear92/Whisparr-v5-stashapp-bridge?style=flat"></a>
   <a href="https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge/issues"><img alt="Issues" src="https://img.shields.io/github/issues/CuddleBear92/Whisparr-v5-stashapp-bridge"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/CuddleBear92/Whisparr-v5-stashapp-bridge?color=blue"></a>
 </p>
 
 <p align="center">
@@ -31,8 +32,9 @@
 **[Changelog](plugins/WhisparrBridge/docs/CHANGELOG.md)**: also shown in Stash under
 Settings › Plugins › Whisparr Bridge › Version › What's new.
 
-<sub>The logo combines the [Stash](https://github.com/stashapp/stash) and
-[Whisparr](https://github.com/Whisparr/whisparr-next) logos, which belong to their projects.</sub>
+<sub>The code is [MIT licensed](LICENSE). The logo combines the
+[Stash](https://github.com/stashapp/stash) and [Whisparr](https://github.com/Whisparr/whisparr-next)
+logos, which belong to their projects and aren't covered by that license.</sub>
 
 ## What it does
 
@@ -254,3 +256,8 @@ the published version also carries the commit hash, so Stash sees updates.
 - Whisparr queue/download progress for a scene.
 - Compare Whisparr's "on disk" scenes with what Stash has, e.g. "in Whisparr but not in Stash".
 - Optional TLS verification toggle for self-signed Whisparr certificates.
+
+## License
+
+[MIT](LICENSE) © 2026 CuddleBear92. The Stash and Whisparr logos used in the
+project logo belong to their respective projects.

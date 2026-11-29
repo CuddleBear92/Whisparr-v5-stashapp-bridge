@@ -511,3 +511,15 @@
   border-radius: 12px;
   flex: 0 0 auto;
 }
+
+/* Logo in front of the name in Stash's plugin list */
+.wb-list-heading {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.55rem;
+}
+
+.wb-list-logo {
+  border-radius: 6px;
+  flex: 0 0 auto;
+}

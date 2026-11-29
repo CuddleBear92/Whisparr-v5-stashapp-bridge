@@ -2,6 +2,11 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.8.5 — 2026-11-29
+
+- The logo now also shows next to the plugin's name in Stash's plugin list, before it's expanded.
+- The project is MIT licensed.
+
 ## 0.8.4 — 2026-11-29
 
 - New logo: the Whisparr badge overflowing out of the Stash box. Shown in the plugin settings and the README.
