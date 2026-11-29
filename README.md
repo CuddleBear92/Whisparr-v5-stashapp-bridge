@@ -192,9 +192,16 @@ rename the tag in the settings, the old tag is left as it is.
 
 ## Importing tagged scenes into Whisparr
 
-Turn on **Import tagged scenes** in the plugin settings. When the scene tagger
-(or an edit) gives a scene an ID from Whisparr's stash-box, and Whisparr doesn't
-have a file for it yet, a background job (visible in Stash's job queue):
+Turn on **Import tagged scenes** in the plugin settings and, under its **Edit**
+button, list the folders files may be imported from in **Import only from these
+folders** (as Stash sees them; usually Whisparr's download folder, e.g.
+`/H/whisparr - download`). Only files in those folders are ever moved. Files
+anywhere else, and files already in one of Whisparr's root folders, are left
+alone even when you tag them. With no folders listed, nothing is imported.
+
+When the scene tagger (or an edit) gives a scene an ID from Whisparr's
+stash-box, the file is in an import folder, and Whisparr doesn't have that file
+yet, a background job (visible in Stash's job queue):
 
 1. adds the scene to Whisparr if needed (root folder/profile from the settings
    window) and monitors it, if that's on;

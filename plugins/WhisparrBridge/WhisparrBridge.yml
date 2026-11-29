@@ -1,6 +1,6 @@
 name: Whisparr Bridge
 description: Shows and manages performers, studios and scenes in Whisparr v5 from their Stash pages.
-version: 0.9.2
+version: 0.9.3
 url: https://github.com/CuddleBear92/Whisparr-v5-stashapp-bridge
 
 ui:
@@ -127,6 +127,10 @@ settings:
     displayName: Import tagged scenes into Whisparr
     description: When a scene gets an ID from Whisparr's stash-box, import its file into Whisparr (move and rename).
     type: BOOLEAN
+  importFolders:
+    displayName: Import only from these folders
+    description: "One Stash folder per line, e.g. Whisparr's download folder. Only files there are imported (moved). Empty = nothing is imported."
+    type: STRING
   importPathMappings:
     displayName: Import path mappings
     description: "One per line - Stash path => Whisparr path, e.g. /data/downloads => /downloads"

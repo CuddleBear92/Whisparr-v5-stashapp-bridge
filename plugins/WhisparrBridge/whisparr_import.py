@@ -10,6 +10,10 @@ Flow, for a Stash scene that has an ID from Whisparr's stash-box:
   5. Map the new path back and start a Stash scan of that folder, so Stash
      follows the moved file (it keeps the scene, matched by fingerprint).
 
+Only files inside the "import folders" setting (Stash paths, e.g. Whisparr's
+download folder) are imported, and never files already in one of Whisparr's
+root folders. With no import folders set, nothing is imported.
+
 hook_scene_update runs inside Stash's save request, so it only does quick
 checks and queues import_scene as a background Stash job.
 
@@ -19,6 +23,7 @@ Standard library only.
 import json
 import os
 import posixpath
+import re
 import time
 import urllib.parse
 
@@ -100,6 +105,44 @@ def import_enabled(raw):
     return bool(raw.get("importOnTag"))
 
 
+def import_folders(raw):
+    """The Stash folders files may be imported (moved) from, one per line."""
+    return [_norm(line.strip()) for line in str(raw.get("importFolders") or "").splitlines() if line.strip()]
+
+
+def _inside(path, folder):
+    a, b = _norm(path), _norm(folder)
+    if re.match(r"^[A-Za-z]:", a) or re.match(r"^[A-Za-z]:", b):  # Windows paths ignore case
+        a, b = a.lower(), b.lower()
+    return bool(b) and (a == b or a.startswith(b + "/"))
+
+
+def folder_problem(stash_path, raw):
+    """Why this file must not be moved, judged by the import folders setting alone."""
+    folders = import_folders(raw)
+    if not folders:
+        return "no import folders are set (Settings > Import tagged scenes > Edit), so nothing is imported"
+    if not any(_inside(stash_path, f) for f in folders):
+        return "%s is not in an import folder (%s); only files there are imported" % (stash_path, ", ".join(folders))
+    return None
+
+
+def library_problem(stash, base, api_key, stash_path, pairs, timeout=30):
+    """Why this file must not be moved: it already sits in one of Whisparr's root folders."""
+    roots = whisparr(base, api_key, "GET", "/rootfolder", timeout=timeout) or []
+    for root in roots:
+        rpath = _norm(root.get("path"))
+        if not rpath:
+            continue
+        seen = {rpath}
+        stash_side = stash_folder_for(stash, rpath + "/_", pairs, lambda *a: None)
+        if stash_side:
+            seen.add(_norm(stash_side))
+        if any(_inside(stash_path, s) for s in seen):
+            return "%s is already in Whisparr's root folder %s; it's left where it is" % (stash_path, root.get("path"))
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Last result per scene, so the scene tab can show what happened to an import
 # that ran in the background. Served to the UI as a plugin asset (state/).
@@ -154,11 +197,23 @@ def hook_scene_update(conn, hook, log):
     if not ids:
         return "no ID from Whisparr's stash-box"
 
-    # Skip the job when Whisparr already has this scene's file.
+    scene = stash.gql("query ($id: ID!) { findScene(id: $id) { files { path } } }", {"id": str(hook.get("id"))})["findScene"]
+    stash_file = ((scene or {}).get("files") or [{}])[0].get("path") or ""
+    if not stash_file:
+        return "scene has no file"
+    # Only files in the import folders (e.g. Whisparr's download folder) are ever moved.
+    problem = folder_problem(stash_file, raw)
+    if problem:
+        log("d", "Not importing scene %s: %s" % (hook.get("id"), problem))
+        return "not imported: " + problem
+
+    # Skip the job when the file is already in Whisparr's library, or Whisparr already has it.
     try:
         base, api_key = whisparr_settings(raw)
-        scene = stash.gql("query ($id: ID!) { findScene(id: $id) { files { path } } }", {"id": str(hook.get("id"))})["findScene"]
-        stash_file = ((scene or {}).get("files") or [{}])[0].get("path") or ""
+        problem = library_problem(stash, base, api_key, stash_file, parse_mappings(raw.get("importPathMappings")), timeout=4)
+        if problem:
+            log("d", "Not importing scene %s: %s" % (hook.get("id"), problem))
+            return "not imported: " + problem
         for sid in ids:
             movie = whisparr(base, api_key, "GET", "/movie/" + urllib.parse.quote(sid), timeout=4, allow_404=True)
             # Only when Whisparr's file is this very file: a second download of a
@@ -448,9 +503,14 @@ def import_scene(conn, scene_id, log, progress):
     if len(ids) > 1:
         log("w", "Scene %s has %d IDs from Whisparr's stash-box; importing the file for the first one" % (scene_id, len(ids)))
 
+    stash_path = scene["files"][0]["path"]
+    # Never move files from outside the import folders, or files already in Whisparr's library.
+    problem = folder_problem(stash_path, raw) or library_problem(stash, base, api_key, stash_path, pairs)
+    if problem:
+        raise RuntimeError("Nothing imported: " + problem[0].upper() + problem[1:])
+
     progress(0.1)
     movie = ensure_movie(base, api_key, raw, ids[0], log)
-    stash_path = scene["files"][0]["path"]
     existing = (movie.get("movieFile") or {}).get("path") or ""
     if movie.get("hasFile") and same_file(existing, stash_path):
         return "Whisparr already has this file for %s; nothing to import" % movie.get("title")

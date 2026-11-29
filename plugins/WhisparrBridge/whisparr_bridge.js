@@ -2069,12 +2069,13 @@
       "The tags are created with Auto Tag switched off, so Stash's Auto Tag never applies them by itself.",
     ],
     "Import tagged scenes": [
-      "Lets the scene tagger feed Whisparr. When you tag a scene in Stash and Whisparr doesn't have its file yet, the plugin:",
+      "Lets the scene tagger feed Whisparr. When you tag a scene whose file is in one of your import folders and Whisparr doesn't have that file yet, the plugin:",
       [
         "adds the scene to Whisparr (and monitors it, if set),",
         "imports the file the same way Whisparr's own Manual Import would: moved and renamed, and cleared from Activity › Queue,",
         "then rescans the new folder in Stash, so your scene points at the file's new location.",
       ],
+      "**Import only from these folders** decides which files may be moved at all: list Whisparr's download folder (as Stash sees it). Files anywhere else, and files already in Whisparr's root folder, are never touched, even if you tag them. With no folders listed, nothing is imported.",
       "Whisparr's own rules still apply: a file that isn't an upgrade (lower quality or custom format score) is refused, and nothing is moved.",
       "**Path mappings** are only needed if Stash and Whisparr see the same folders under different paths (e.g. different Docker mounts): one line per folder, Stash path first, e.g. `/H/whisparr => /synology/whisparr`.",
       "The result shows in the scene's Whisparr tab under **Last import attempt**. You can also start it by hand there with **Import file into Whisparr**.",
@@ -2564,6 +2565,7 @@
 
   function ImportModal({ raw, show, onHide, onSave }) {
     const initial = () => ({
+      importFolders: String(raw.importFolders || ""),
       importPathMappings: String(raw.importPathMappings || ""),
       importRootFolder: String(raw.importRootFolder || ""),
       importQualityProfileId: Number(raw.importQualityProfileId) || 0,
@@ -2596,6 +2598,7 @@
       setSaving(true);
       try {
         await onSave({
+          importFolders: form.importFolders.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"),
           importPathMappings: form.importPathMappings.trim(),
           importRootFolder: form.importRootFolder,
           importQualityProfileId: Number(form.importQualityProfileId) || 0,
@@ -2614,7 +2617,27 @@
       h(
         "p",
         { className: "text-muted" },
-        "When the tagger (or an edit) gives a scene an ID from Whisparr's stash-box and Whisparr doesn't have its file yet, a background job adds the scene to Whisparr, imports the file with move and rename (clearing it from Activity > Queue if it's there) and then scans the new folder in Stash so the scene follows its file."
+        "When the tagger (or an edit) gives a scene an ID from Whisparr's stash-box, its file is in one of the folders below, and Whisparr doesn't have that file yet, a background job adds the scene to Whisparr, imports the file with move and rename (clearing it from Activity > Queue if it's there) and then scans the new folder in Stash so the scene follows its file."
+      ),
+      h(
+        Form.Group,
+        { controlId: "wb-set-import-folders" },
+        h(Form.Label, null, "Import only from these folders"),
+        h(Form.Control, {
+          as: "textarea",
+          rows: 2,
+          value: form.importFolders,
+          isInvalid: !form.importFolders.trim(),
+          placeholder: "/H/whisparr - download",
+          onChange: (e) => set({ importFolders: e.target.value }),
+        }),
+        h(
+          Form.Text,
+          { className: form.importFolders.trim() ? "text-muted" : "text-danger" },
+          form.importFolders.trim()
+            ? "One folder per line, as Stash sees it. Only files in these folders are moved into Whisparr. Files anywhere else, and files already in Whisparr's root folder, are never touched."
+            : "Nothing is imported until you add a folder: one per line, as Stash sees it, usually Whisparr's download folder (the one Activity > Queue downloads into)."
+        )
       ),
       h(
         Form.Group,
@@ -2894,7 +2917,11 @@
         {
           title: "Import tagged scenes",
           value: raw.importOnTag
-            ? (raw.importPathMappings ? "Path mappings set" : "No path mappings") +
+            ? (String(raw.importFolders || "").trim()
+                ? "From " + String(raw.importFolders).trim().split("\n").map((l) => l.trim()).filter(Boolean).join(", ")
+                : "No import folders set: nothing is imported") +
+              " · " +
+              (raw.importPathMappings ? "Path mappings set" : "No path mappings") +
               " · " +
               (raw.importMonitor !== false ? "monitors" : "doesn't monitor") +
               " · " +

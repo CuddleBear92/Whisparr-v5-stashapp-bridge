@@ -2,6 +2,10 @@
 
 All notable changes to Whisparr Bridge. Newest first.
 
+## 0.9.3 — 2026-11-29
+
+- **Import tagged scenes** now only moves files from the folders you list under **Import only from these folders** (Settings › Import tagged scenes › Edit), usually Whisparr's download folder. Files anywhere else, and files already in Whisparr's root folder, are never moved, even when tagged. **If you use imports, add your download folder there**: with no folders listed, nothing is imported.
+
 ## 0.9.2 — 2026-11-29
 
 - Card badge **Position** now defaults to **Next to the title** (the old "On the age line"). If you picked **By the counters** yourself, that choice is kept.
